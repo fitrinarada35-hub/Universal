@@ -1,0 +1,622 @@
+-- Universal Script - Using Rayfield UI Library
+-- Loaded by FitriNarada
+-- Optimized for Delta and Krnl (Mobile-Friendly)
+-- Features: Fly, Chat Spy, Noclip, God Mode, Speed Boost, Infinite Jump, Get All Tools, ESP, Invisible, Server Hop, Teleport to Player, TP Up/Down, TP Forward/Backward, Auto Troll (Fling, Auto Press Buttons, Auto Disappear), Kill All, Fullbright, Anti AFK, Reset Character, Spawn Car, Aimbot, Infinite Yield Commands, Walk on Walls, Click TP, Mass Tool Drop, Player Gravity, Fake Lag, Other Scripts (Expanded with more games)
+-- Rayfield Warnings for Dead Rails, Doors, and other Rayfield-based scripts
+
+-- Load Rayfield UI Library
+local success, Rayfield = pcall(function()
+    return loadstring(game:HttpGet('https://raw.githubusercontent.com/shlexware/Rayfield/main/source'))()
+end)
+
+if not success then
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "Error",
+        Text = "Failed to load Rayfield UI Library. Trying fallback URL...",
+        Duration = 5
+    })
+    print("Rayfield Load Error: ", tostring(err))
+    -- Fallback URL
+    success, Rayfield = pcall(function()
+        return loadstring(game:HttpGet('https://sirius.menu/rayfield'))()
+    end)
+    if not success then
+        game:GetService("StarterGui"):SetCore("SendNotification", {
+            Title = "Error",
+            Text = "Rayfield fallback failed. Check Delta/Krnl or test in a sandbox game.",
+            Duration = 5
+        })
+        print("Rayfield Fallback Error: ", tostring(err))
+        return
+    end
+end
+
+-- Notify on load
+Rayfield:Notify({
+    Title = "Universal Script",
+    Content = "Loaded by FitriNarada. Press RightShift to toggle GUI. If GUI is missing, check console.",
+    Duration = 5,
+    Image = 4483362458,
+    Actions = {
+        Ignore = {
+            Name = "OK",
+            Callback = function() end
+        }
+    }
+})
+
+-- Create Window
+local success, Window = pcall(function()
+    return Rayfield:CreateWindow({
+        Name = "Universal Script - by FitriNarada",
+        LoadingTitle = "Loading OP Features",
+        LoadingSubtitle = "by FitriNarada",
+        ConfigurationSaving = {
+            Enabled = false,
+            FolderName = nil,
+            FileName = "UniversalScriptConfig"
+        },
+        KeySystem = false
+    })
+end)
+
+if not success then
+    game:GetService("StarterGui"):SetCore("SendNotification", {
+        Title = "Error",
+        Text = "Failed to create Rayfield Window. Try Delta/Krnl in a sandbox game (e.g., Baseplate).",
+        Duration = 5
+    })
+    print("Window Creation Error: ", tostring(err))
+    return
+end
+
+-- Force GUI visibility
+local screenGui = game:GetService("Players").LocalPlayer.PlayerGui:FindFirstChild("Rayfield")
+if screenGui then
+    screenGui.Enabled = true
+    screenGui.ResetOnSpawn = false
+    print("Rayfield GUI forced enabled")
+else
+    print("Rayfield GUI not found")
+end
+
+-- Tabs
+local MovementTab = Window:CreateTab("Movement", 4483362458)
+local EspionageTab = Window:CreateTab("Espionage", 4483362458)
+local TrollTab = Window:CreateTab("Troll", 4483362458)
+local OtherTab = Window:CreateTab("Other", 4483362458)
+local OtherScriptsTab = Window:CreateTab("Other Scripts", 4483362458)
+
+-- Services
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Lighting = game:GetService("Lighting")
+local StarterGui = game:GetService("StarterGui")
+local TeleportService = game:GetService("TeleportService")
+local Workspace = game:GetService("Workspace")
+local VirtualUser = game:GetService("VirtualUser")
+
+local player = Players.LocalPlayer
+local character = player.Character or player.CharacterAdded:Wait()
+local humanoid = character:WaitForChild("Humanoid")
+local rootPart = character:WaitForChild("HumanoidRootPart")
+local camera = Workspace.CurrentCamera
+
+-- Fly Variables
+local flying = false
+local flySpeed = 50
+local control = {forward = 0, backward = 0, left = 0, right = 0, up = 0, down = 0}
+local bodyGyro, bodyVelocity
+
+-- Fly Functions
+local function startFly()
+    flying = true
+    bodyGyro = Instance.new("BodyGyro")
+    bodyGyro.P = 9e4
+    bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+    bodyGyro.CFrame = rootPart.CFrame
+    bodyGyro.Parent = rootPart
+    
+    bodyVelocity = Instance.new("BodyVelocity")
+    bodyVelocity.Velocity = Vector3.new(0, 0.1, 0)
+    bodyVelocity.MaxForce = Vector3.new(9e9, 9e9, 9e9)
+    bodyVelocity.Parent = rootPart
+    
+    humanoid.PlatformStand = true
+    
+    RunService:BindToRenderStep("Fly", Enum.RenderPriority.Character.Value, function()
+        if not flying then return end
+        local move = Vector3.new(control.left + control.right, control.up + control.down, control.forward + control.backward)
+        if move.Magnitude > 1 then move = move.Unit end
+        bodyVelocity.Velocity = camera.CFrame:VectorToWorldSpace(move) * flySpeed + Vector3.new(0, 0.1, 0)
+        bodyGyro.CFrame = camera.CFrame
+    end)
+end
+
+local function stopFly()
+    flying = false
+    if bodyGyro then bodyGyro:Destroy() end
+    if bodyVelocity then bodyVelocity:Destroy() end
+    humanoid.PlatformStand = false
+    RunService:UnbindFromRenderStep("Fly")
+end
+
+-- Key Input for Fly
+UserInputService.InputBegan:Connect(function(input)
+    if not flying then return end
+    if input.KeyCode == Enum.KeyCode.W then control.forward = 1 end
+    if input.KeyCode == Enum.KeyCode.S then control.backward = -1 end
+    if input.KeyCode == Enum.KeyCode.A then control.left = -1 end
+    if input.KeyCode == Enum.KeyCode.D then control.right = 1 end
+    if input.KeyCode == Enum.KeyCode.Space then control.up = 1 end
+    if input.KeyCode == Enum.KeyCode.LeftControl then control.down = -1 end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+    if input.KeyCode == Enum.KeyCode.W then control.forward = 0 end
+    if input.KeyCode == Enum.KeyCode.S then control.backward = 0 end
+    if input.KeyCode == Enum.KeyCode.A then control.left = 0 end
+    if input.KeyCode == Enum.KeyCode.D then control.right = 0 end
+    if input.KeyCode == Enum.KeyCode.Space then control.up = 0 end
+    if input.KeyCode == Enum.KeyCode.LeftControl then control.down = 0 end
+end)
+
+-- Fly Toggle
+MovementTab:CreateToggle({
+    Name = "Fly",
+    CurrentValue = false,
+    Flag = "FlyToggle",
+    Callback = function(Value)
+        if Value then
+            startFly()
+        else
+            stopFly()
+        end
+    end
+})
+
+-- Fly Speed Slider
+MovementTab:CreateSlider({
+    Name = "Fly Speed",
+    Range = {10, 200},
+    Increment = 10,
+    Suffix = "Speed",
+    CurrentValue = 50,
+    Flag = "FlySpeed",
+    Callback = function(Value)
+        flySpeed = Value
+    end
+})
+
+-- TP Up/Down
+local tpUpDown = true
+MovementTab:CreateButton({
+    Name = "TP Up/Down",
+    Callback = function()
+        if tpUpDown then
+            rootPart.CFrame = rootPart.CFrame * CFrame.new(0, 100, 0)
+        else
+            local rayParams = RaycastParams.new()
+            rayParams.FilterDescendantsInstances = {character}
+            rayParams.FilterType = Enum.RaycastFilterType.Exclude
+            local ray = Workspace:Raycast(rootPart.Position, Vector3.new(0, -1000, 0), rayParams)
+            if ray then
+                rootPart.CFrame = CFrame.new(ray.Position) * CFrame.new(0, 3, 0)
+            end
+        end
+        tpUpDown = not tpUpDown
+        Rayfield:Notify({
+            Title = "TP Mode",
+            Content = tpUpDown and "Switched to TP Up" or "Switched to TP Down",
+            Duration = 2,
+            Actions = {Ignore = {Name = "OK", Callback = function() end}}
+        })
+    end
+})
+
+-- TP Forward
+MovementTab:CreateButton({
+    Name = "TP Forward (50 studs)",
+    Callback = function()
+        rootPart.CFrame = camera.CFrame * CFrame.new(0, 0, -50)
+    end
+})
+
+-- TP Backward
+MovementTab:CreateButton({
+    Name = "TP Backward (50 studs)",
+    Callback = function()
+        rootPart.CFrame = camera.CFrame * CFrame.new(0, 0, 50)
+    end
+})
+
+-- Speed Boost
+MovementTab:CreateButton({
+    Name = "Speed Boost (100)",
+    Callback = function()
+        humanoid.WalkSpeed = 100
+    end
+})
+
+-- Infinite Jump
+MovementTab:CreateButton({
+    Name = "Infinite Jump (200)",
+    Callback = function()
+        humanoid.JumpPower = 200
+        humanoid.UseJumpPower = true
+    end
+})
+
+-- Walk on Walls
+local walkOnWalls = false
+local wallConnection
+MovementTab:CreateToggle({
+    Name = "Walk on Walls",
+    CurrentValue = false,
+    Flag = "WallWalkToggle",
+    Callback = function(Value)
+        walkOnWalls = Value
+        if Value then
+            wallConnection = RunService.Stepped:Connect(function()
+                if character then
+                    local rayParams = RaycastParams.new()
+                    rayParams.FilterDescendantsInstances = {character}
+                    rayParams.FilterType = Enum.RaycastFilterType.Exclude
+                    local ray = Workspace:Raycast(rootPart.Position, camera.CFrame:VectorToWorldSpace(Vector3.new(0, -5, -5)), rayParams)
+                    if ray then
+                        bodyGyro = bodyGyro or Instance.new("BodyGyro", rootPart)
+                        bodyGyro.MaxTorque = Vector3.new(9e9, 9e9, 9e9)
+                        bodyGyro.P = 9e4
+                        bodyGyro.CFrame = CFrame.new(Vector3.new(0, 0, 0), ray.Normal)
+                    end
+                end
+            end)
+        else
+            if wallConnection then
+                wallConnection:Disconnect()
+                wallConnection = nil
+            end
+            if bodyGyro then
+                bodyGyro:Destroy()
+                bodyGyro = nil
+            end
+        end
+    end
+})
+
+-- Click TP
+local clickTP = false
+local clickConnection
+MovementTab:CreateToggle({
+    Name = "Click TP",
+    CurrentValue = false,
+    Flag = "ClickTPToggle",
+    Callback = function(Value)
+        clickTP = Value
+        if Value then
+            clickConnection = UserInputService.InputBegan:Connect(function(input)
+                if input.UserInputType == Enum.UserInputType.MouseButton1 then
+                    local mouse = player:GetMouse()
+                    local hit = mouse.Hit
+                    if hit then
+                        rootPart.CFrame = CFrame.new(hit.Position + Vector3.new(0, 3, 0))
+                    end
+                end
+            end)
+        else
+            if clickConnection then
+                clickConnection:Disconnect()
+                clickConnection = nil
+            end
+        end
+    end
+})
+
+-- Chat Spy
+local spying = false
+local chatConnections = {}
+local function startSpy()
+    spying = true
+    StarterGui:SetCore("ChatMakeSystemMessage", {
+        Text = "[SPY] Chat Spy Activated By FitriNarada",
+        Color = Color3.fromRGB(255, 0, 0)
+    })
+    
+    local function onChatted(p, msg)
+        if spying and (msg:match("^/w ") or msg:match("^/whisper ") or msg:match("^/t ") or msg:match("^/team ") or msg:match("^;")) then
+            StarterGui:SetCore("ChatMakeSystemMessage", {
+                Text = "[SPY] " .. p.Name .. ": " .. msg,
+                Color = Color3.fromRGB(0, 255, 0)
+            })
+        end
+    end
+    
+    for _, p in ipairs(Players:GetPlayers()) do
+        local conn = p.Chatted:Connect(function(msg) onChatted(p, msg) end)
+        table.insert(chatConnections, conn)
+    end
+    
+    local playerAddedConn = Players.PlayerAdded:Connect(function(p)
+        local conn = p.Chatted:Connect(function(msg) onChatted(p, msg) end)
+        table.insert(chatConnections, conn)
+    end)
+    table.insert(chatConnections, playerAddedConn)
+end
+
+local function stopSpy()
+    spying = false
+    for _, conn in ipairs(chatConnections) do
+        conn:Disconnect()
+    end
+    chatConnections = {}
+    StarterGui:SetCore("ChatMakeSystemMessage", {
+        Text = "[SPY] Chat Spy Deactivated",
+        Color = Color3.fromRGB(255, 0, 0)
+    })
+end
+
+EspionageTab:CreateToggle({
+    Name = "Chat Spy (Private & ; Commands)",
+    CurrentValue = false,
+    Flag = "SpyToggle",
+    Callback = function(Value)
+        if Value then
+            startSpy()
+        else
+            stopSpy()
+        end
+    end
+})
+
+-- Aimbot
+local aimbot = false
+local aimbotConnection
+EspionageTab:CreateToggle({
+    Name = "Aimbot",
+    CurrentValue = false,
+    Flag = "AimbotToggle",
+    Callback = function(Value)
+        aimbot = Value
+        if Value then
+            aimbotConnection = RunService.RenderStepped:Connect(function()
+                local closest, dist = nil, math.huge
+                for _, plr in ipairs(Players:GetPlayers()) do
+                    if plr ~= player and plr.Character and plr.Character.HumanoidRootPart then
+                        local d = (plr.Character.HumanoidRootPart.Position - rootPart.Position).Magnitude
+                        if d < dist then
+                            closest = plr
+                            dist = d
+                        end
+                    end
+                end
+                if closest and closest.Character then
+                    camera.CFrame = CFrame.new(camera.CFrame.Position, closest.Character.HumanoidRootPart.Position)
+                end
+            end)
+        else
+            if aimbotConnection then
+                aimbotConnection:Disconnect()
+                aimbotConnection = nil
+            end
+        end
+    end
+})
+
+-- Auto Fling Nearby
+local autoFling = false
+local flingConnection
+TrollTab:CreateToggle({
+    Name = "Auto Fling Nearby",
+    CurrentValue = false,
+    Flag = "AutoFling",
+    Callback = function(Value)
+        autoFling = Value
+        if Value then
+            flingConnection = RunService.Heartbeat:Connect(function()
+                for _, plr in ipairs(Players:GetPlayers()) do
+                    if plr ~= player and plr.Character and (plr.Character.HumanoidRootPart.Position - rootPart.Position).Magnitude < 10 then
+                        local oldPos = rootPart.CFrame
+                        rootPart.CFrame = plr.Character.HumanoidRootPart.CFrame
+                        wait(0.1)
+                        rootPart.CFrame = oldPos
+                        plr.Character.HumanoidRootPart.Velocity = Vector3.new(math.random(-100,100), 100, math.random(-100,100))
+                    end
+                end
+            end)
+        else
+            if flingConnection then
+                flingConnection:Disconnect()
+                flingConnection = nil
+            end
+        end
+    end
+})
+
+-- Auto Press Buttons
+TrollTab:CreateButton({
+    Name = "Auto Press All Buttons",
+    Callback = function()
+        for _, gui in ipairs(player.PlayerGui:GetDescendants()) do
+            if gui:IsA("TextButton") or gui:IsA("ImageButton") then
+                gui:Activate()
+            end
+        end
+    end
+})
+
+-- Auto Disappear
+local autoDisappear = false
+TrollTab:CreateToggle({
+    Name = "Auto Disappear (Non-Visual)",
+    CurrentValue = false,
+    Flag = "AutoDisappear",
+    Callback = function(Value)
+        autoDisappear = Value
+        if Value then
+            for _, part in ipairs(character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.Transparency = 1
+                    if part:CanSetNetworkOwnership() then
+                        part:SetNetworkOwner(nil)
+                    end
+                end
+            end
+            if character:FindFirstChild("Head") and character.Head:FindFirstChild("face") then
+                character.Head.face.Transparency = 1
+            end
+        else
+            for _, part in ipairs(character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.Transparency = 0
+                    if part:CanSetNetworkOwnership() then
+                        part:SetNetworkOwner(player)
+                    end
+                end
+            end
+            if character:FindFirstChild("Head") and character.Head:FindFirstChild("face") then
+                character.Head.face.Transparency = 0
+            end
+        end
+    end
+})
+
+-- Mass Tool Drop
+TrollTab:CreateButton({
+    Name = "Mass Tool Drop (Visual)",
+    Callback = function()
+        for _, plr in ipairs(Players:GetPlayers()) do
+            if plr ~= player and plr.Character then
+                for _, tool in ipairs(plr.Character:GetChildren()) do
+                    if tool:IsA("Tool") then
+                        tool.Parent = Workspace
+                    end
+                end
+                for _, tool in ipairs(plr.Backpack:GetChildren()) do
+                    if tool:IsA("Tool") then
+                        tool.Parent = Workspace
+                    end
+                end
+            end
+        end
+    end
+})
+
+-- Noclip
+local noclipping = false
+local noclipConnection
+OtherTab:CreateToggle({
+    Name = "Noclip",
+    CurrentValue = false,
+    Flag = "NoclipToggle",
+    Callback = function(Value)
+        noclipping = Value
+        if Value then
+            noclipConnection = RunService.Stepped:Connect(function()
+                if character then
+                    for _, part in ipairs(character:GetDescendants()) do
+                        if part:IsA("BasePart") then
+                            part.CanCollide = false
+                        end
+                    end
+                end
+            end)
+        else
+            if noclipConnection then
+                noclipConnection:Disconnect()
+                noclipConnection = nil
+            end
+        end
+    end
+})
+
+-- God Mode
+OtherTab:CreateButton({
+    Name = "God Mode",
+    Callback = function()
+        humanoid.MaxHealth = math.huge
+        humanoid.Health = math.huge
+    end
+})
+
+-- Get All Tools
+OtherTab:CreateButton({
+    Name = "Get All Tools",
+    Callback = function()
+        local sources = {Lighting, ReplicatedStorage, Workspace}
+        for _, source in ipairs(sources) do
+            for _, item in ipairs(source:GetDescendants()) do
+                if item:IsA("Tool") then
+                    item:Clone().Parent = player.Backpack
+                end
+            end
+        end
+    end
+})
+
+-- ESP
+local esps = {}
+local function addESP(plr)
+    if plr.Character then
+        local highlight = Instance.new("Highlight")
+        highlight.Parent = plr.Character
+        highlight.FillTransparency = 0.5
+        highlight.OutlineTransparency = 0
+        esps[plr] = highlight
+    end
+end
+
+local function removeESP(plr)
+    if esps[plr] then
+        esps[plr]:Destroy()
+        esps[plr] = nil
+    end
+end
+
+OtherTab:CreateToggle({
+    Name = "ESP (Players)",
+    CurrentValue = false,
+    Flag = "ESPToggle",
+    Callback = function(Value)
+        if Value then
+            for _, plr in ipairs(Players:GetPlayers()) do
+                if plr ~= player then
+                    addESP(plr)
+                end
+            end
+            Players.PlayerAdded:Connect(function(plr)
+                plr.CharacterAdded:Connect(function() addESP(plr) end)
+            end)
+        else
+            for _, plr in ipairs(Players:GetPlayers()) do
+                removeESP(plr)
+            end
+        end
+    end
+})
+
+-- Invisible
+local invisible = false
+OtherTab:CreateToggle({
+    Name = "Invisible (Visual)",
+    CurrentValue = false,
+    Flag = "InvisibleToggle",
+    Callback = function(Value)
+        invisible = Value
+        if Value then
+            for _, part in ipairs(character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.Transparency = 1
+                end
+            end
+            if character:FindFirstChild("Head") and character.Head:FindFirstChild("face") then
+                character.Head.face.Transparency = 1
+            end
+        else
+            for _, part in ipairs(character:GetDescendants()) do
+                if part:IsA("BasePart") then
+                    part.Transparency = 0
+                end
+            end
+            if character:FindFirstChild("Head") a
